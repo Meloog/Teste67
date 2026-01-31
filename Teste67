@@ -1,0 +1,304 @@
+<?php
+// ==============================================
+// SSMELO SCANNER - FREE FIRE SECURITY SCANNER
+// Versão Corrigida - Estilo Keller
+// ==============================================
+
+// Definição de cores
+define('RESET', "\e[0m");
+define('BOLD', "\e[1m");
+define('WHITE', "\e[97m");
+define('RED', "\e[91m");
+define('GREEN', "\e[92m");
+define('YELLOW', "\e[93m");
+define('BLUE', "\e[94m");
+define('CYAN', "\e[96m");
+
+// Banner SSMELO
+function showBanner() {
+    @system("clear 2>/dev/null");
+    echo CYAN . BOLD . "
+    ╔══════════════════════════════════════════════════╗
+    ║                SSMELO SCANNER                   ║
+    ║       Free Fire Security Analysis Tool          ║
+    ║            Developer: SSMELO Team               ║
+    ╚══════════════════════════════════════════════════╝\n\n" . RESET;
+    
+    echo YELLOW . "    [!] Android Device Security Scanner\n";
+    echo "    [!] Anti-Cheat Detection System\n";
+    echo "    [!] Version 3.0 - Complete Edition\n\n" . RESET;
+}
+
+// ==============================================
+// CORREÇÃO DE PERMISSÕES DO TERMUX
+// ==============================================
+
+function fixTermuxPermissions() {
+    showBanner();
+    
+    echo RED . BOLD . "🔧 CORRIGINDO PERMISSÕES DO TERMUX\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    echo WHITE . "[1] Dando permissões aos binários...\n" . RESET;
+    @system("chmod 755 /data/data/com.termux/files/usr/bin/* 2>/dev/null");
+    @system("chmod +x /data/data/com.termux/files/usr/bin/adb 2>/dev/null");
+    @system("chmod +x /data/data/com.termux/files/usr/bin/pkg 2>/dev/null");
+    @system("chmod +x /data/data/com.termux/files/usr/bin/clear 2>/dev/null");
+    
+    echo WHITE . "[2] Verificando ADB...\n" . RESET;
+    $adbCheck = @shell_exec("which adb 2>/dev/null");
+    
+    if (empty($adbCheck)) {
+        echo RED . "❌ ADB não encontrado. Instalando...\n" . RESET;
+        @system("pkg install android-tools -y 2>/dev/null");
+    } else {
+        echo GREEN . "✅ ADB encontrado\n" . RESET;
+    }
+    
+    echo GREEN . BOLD . "\n✅ PERMISSÕES CORRIGIDAS!\n" . RESET;
+    echo YELLOW . "Tente conectar novamente.\n\n" . RESET;
+    
+    sleep(2);
+}
+
+// ==============================================
+// CONEXÃO ADB - MÉTODO KELLER REAL
+// ==============================================
+
+function connectDeviceKeller() {
+    showBanner();
+    
+    echo BLUE . BOLD . "📱 CONEXÃO ADB - MÉTODO KELLER\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    echo YELLOW . "📋 PASSO A PASSO (IGUAL KELLER):\n\n" . RESET;
+    echo WHITE . "1. No celular, ative 'Depuração USB'\n";
+    echo "2. Ative 'Depuração sem fio'\n";
+    echo "3. Vá em 'Depuração sem fio'\n";
+    echo "4. Anote o CÓDIGO de 6 dígitos\n";
+    echo "5. Volte e reentre em 'Depuração sem fio'\n";
+    echo "6. Anote o IP:PORTA (ex: 192.168.15.105:39941)\n\n" . RESET;
+    
+    // Verificar se ADB tem permissão
+    $adbTest = @shell_exec("adb --version 2>&1");
+    if (strpos($adbTest, 'Android Debug Bridge') === false) {
+        echo RED . "❌ ADB sem permissão!\n" . RESET;
+        echo YELLOW . "Execute primeiro: chmod +x \$PREFIX/bin/adb\n\n" . RESET;
+        echo WHITE . "Pressione ENTER para corrigir automaticamente...";
+        fgets(STDIN);
+        fixTermuxPermissions();
+        return;
+    }
+    
+    echo GREEN . "Digite o IP COMPLETO com porta (ex: 192.168.15.105:39941): " . WHITE;
+    $ip_port = trim(fgets(STDIN));
+    
+    echo GREEN . "Digite o CÓDIGO de 6 dígitos: " . WHITE;
+    $code6 = trim(fgets(STDIN));
+    
+    // Separar IP e porta
+    if (strpos($ip_port, ':') !== false) {
+        list($ip, $port) = explode(':', $ip_port);
+    } else {
+        echo RED . "❌ Formato inválido! Use IP:PORTA\n" . RESET;
+        echo WHITE . "Pressione ENTER para continuar...";
+        fgets(STDIN);
+        return;
+    }
+    
+    echo "\n" . YELLOW . "🔄 Conectando...\n" . RESET;
+    
+    // 1. Parar servidor ADB
+    @system("adb kill-server 2>/dev/null");
+    sleep(1);
+    
+    // 2. Iniciar servidor ADB
+    @system("adb start-server 2>/dev/null");
+    sleep(1);
+    
+    // 3. Pareamento (como Keller faz)
+    echo WHITE . "📡 Pareando com código de 6 dígitos...\n" . RESET;
+    $pair = @shell_exec("adb pair $ip:$port $code6 2>&1");
+    echo YELLOW . "Resposta pareamento: " . trim($pair) . "\n" . RESET;
+    
+    // 4. Conectar
+    echo WHITE . "🔗 Conectando ao dispositivo...\n" . RESET;
+    $connect = @shell_exec("adb connect $ip:$port 2>&1");
+    echo YELLOW . "Resposta conexão: " . trim($connect) . "\n" . RESET;
+    
+    // 5. Verificar dispositivos
+    sleep(2);
+    $devices = @shell_exec("adb devices 2>&1");
+    
+    echo "\n" . CYAN . "📊 LISTA DE DISPOSITIVOS:\n" . RESET;
+    echo WHITE . ($devices ?: "Nenhum dispositivo") . "\n" . RESET;
+    
+    // Verificar conexão
+    if ($devices !== null && strpos($devices, $ip) !== false && strpos($devices, 'device') !== false) {
+        echo GREEN . BOLD . "✅ CONEXÃO ESTABELECIDA COM SUCESSO!\n" . RESET;
+        echo YELLOW . "Agora você pode usar o scanner.\n" . RESET;
+    } else {
+        echo RED . BOLD . "❌ FALHA NA CONEXÃO\n" . RESET;
+        echo YELLOW . "Soluções:\n";
+        echo "1. Execute no Termux manualmente:\n";
+        echo "   adb pair $ip:$port $code6\n";
+        echo "   adb connect $ip:$port\n";
+        echo "2. Verifique permissões: chmod +x \$PREFIX/bin/adb\n";
+        echo "3. Certifique-se que ambos estão na mesma WiFi\n" . RESET;
+    }
+    
+    echo "\n" . WHITE . "Pressione ENTER para continuar...";
+    fgets(STDIN);
+}
+
+// ==============================================
+// SCANNER DE HACKS POR NOME
+// ==============================================
+
+function scanForHackNames() {
+    showBanner();
+    
+    echo RED . BOLD . "🚨 SCANNER DE HACKS POR NOME\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    // Verificar dispositivo
+    if (!checkDeviceConnected()) {
+        return;
+    }
+    
+    echo YELLOW . "🔍 Buscando hacks... (pode demorar)\n\n" . RESET;
+    
+    // Lista de hacks
+    $hackList = ['ffh4x', 'ffhax', 'freefirehack', 'aimbot', 'wallhack', 'esp', 'speedhack', 'gameguardian', 'modmenu', 'cheat'];
+    $foundHacks = [];
+    
+    // Busca simplificada
+    foreach ($hackList as $hack) {
+        $result = @shell_exec("adb shell find /sdcard/ -type f -iname '*$hack*' 2>/dev/null | head -3");
+        if (!empty($result)) {
+            $foundHacks[] = $hack;
+            echo RED . "⚠️  Encontrado: $hack\n" . RESET;
+            echo YELLOW . "   " . trim($result) . "\n" . RESET;
+        }
+    }
+    
+    if (empty($foundHacks)) {
+        echo GREEN . "✅ Nenhum hack encontrado\n" . RESET;
+    } else {
+        echo RED . BOLD . "\n🚨 TOTAL: " . count($foundHacks) . " HACKS ENCONTRADOS\n" . RESET;
+    }
+    
+    echo "\n" . WHITE . "Pressione ENTER para continuar...";
+    fgets(STDIN);
+}
+
+// ==============================================
+// VERIFICAÇÃO SIMPLIFICADA FREE FIRE
+// ==============================================
+
+function quickFreeFireScan() {
+    showBanner();
+    
+    echo GREEN . BOLD . "🎮 VERIFICAÇÃO RÁPIDA FREE FIRE\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    if (!checkDeviceConnected()) {
+        return;
+    }
+    
+    $package = 'com.dts.freefireth';
+    
+    echo CYAN . "[1] Verificando instalação...\n" . RESET;
+    $installed = @shell_exec("adb shell pm list packages | grep $package");
+    echo $installed ? GREEN . "✅ Free Fire instalado\n" . RESET : RED . "❌ Free Fire não instalado\n" . RESET;
+    
+    echo CYAN . "\n[2] Verificando root...\n" . RESET;
+    $root = @shell_exec("adb shell which su 2>&1");
+    echo (strpos($root, 'not found') === false) ? RED . "⚠️  Root detectado\n" . RESET : GREEN . "✅ Sem root\n" . RESET;
+    
+    echo CYAN . "\n[3] Verificando APKs suspeitas...\n" . RESET;
+    $suspicious = @shell_exec("adb shell pm list packages | grep -i 'gameguardian\|virtual\|parallel'");
+    echo $suspicious ? RED . "⚠️  APKs suspeitas encontradas\n" . YELLOW . trim($suspicious) . "\n" . RESET : GREEN . "✅ Nenhuma APK suspeita\n" . RESET;
+    
+    echo "\n" . WHITE . "Pressione ENTER para continuar...";
+    fgets(STDIN);
+}
+
+// ==============================================
+// FUNÇÕES AUXILIARES
+// ==============================================
+
+function checkDeviceConnected() {
+    $devices = @shell_exec("adb devices 2>&1");
+    
+    if ($devices === null || strpos($devices, 'device') === false) {
+        echo RED . "❌ Nenhum dispositivo conectado!\n\n" . RESET;
+        echo YELLOW . "Use a Opção 2 para conectar primeiro.\n\n" . RESET;
+        echo WHITE . "Pressione ENTER para voltar...";
+        fgets(STDIN);
+        return false;
+    }
+    
+    return true;
+}
+
+// ==============================================
+// MENU PRINCIPAL
+// ==============================================
+
+function showMainMenu() {
+    showBanner();
+    
+    echo WHITE . BOLD . "╔══════════════════════════════════════════════════╗\n";
+    echo "║               MENU PRINCIPAL                    ║\n";
+    echo "╚══════════════════════════════════════════════════╝\n\n" . RESET;
+    
+    echo RED . "[1] " . WHITE . "🔧 Corrigir permissões do Termux\n" . RESET;
+    echo BLUE . "[2] " . WHITE . "📱 Conectar dispositivo (Método Keller)\n" . RESET;
+    echo GREEN . "[3] " . WHITE . "🎮 Verificação rápida Free Fire\n" . RESET;
+    echo RED . "[4] " . WHITE . "🚨 Scanner de hacks por nome\n" . RESET;
+    echo YELLOW . "[5] " . WHITE . "❌ Sair\n\n" . RESET;
+    
+    echo GREEN . "Selecione uma opção: " . WHITE;
+    return trim(fgets(STDIN));
+}
+
+// ==============================================
+// PROGRAMA PRINCIPAL
+// ==============================================
+
+// Inicialização
+@system("clear 2>/dev/null");
+
+// Loop principal
+while (true) {
+    $option = showMainMenu();
+    
+    switch ($option) {
+        case '1':
+            fixTermuxPermissions();
+            break;
+            
+        case '2':
+            connectDeviceKeller();
+            break;
+            
+        case '3':
+            quickFreeFireScan();
+            break;
+            
+        case '4':
+            scanForHackNames();
+            break;
+            
+        case '5':
+            echo GREEN . "\n👋 Obrigado por usar o SSMELO Scanner!\n\n" . RESET;
+            exit(0);
+            
+        default:
+            echo RED . "\n❌ Opção inválida!\n" . RESET;
+            echo WHITE . "Pressione ENTER para continuar...";
+            fgets(STDIN);
+    }
+}
+?>
